@@ -1,5 +1,3 @@
-# Authentication and Roles
-
 The backend supports JWT authentication with email/password signin and signup, plus Google and LinkedIn social login flows.
 
 ## Roles
@@ -95,6 +93,7 @@ Important behavior:
 
 - Password change requires current password for password-based accounts.
 - Social-only accounts cannot change password unless they have an existing password hash.
+- Language is persisted on the user profile and mirrored into frontend session/localStorage so citizen pages can apply the user's preference after profile save.
 
 ## Google Login
 
@@ -186,6 +185,30 @@ Admin users can access:
 - System settings.
 - Admin dashboard metrics.
 - Performance reports and API monitor UI.
+- Citizen View preview link for viewing the citizen-facing UI.
+
+## Admin Citizen Preview Mode
+
+The admin sidebar opens Citizen View through:
+
+```text
+/views/citizen/header/header.html?adminPreview=1#home
+```
+
+Preview behavior:
+
+- Sets a session-scoped admin preview flag in the citizen shell.
+- Lets admins view public citizen-facing pages without creating a real citizen session.
+- Bypasses the normal citizen auth guard for the preview shell.
+- Does not attach the stored admin bearer token to API requests while preview mode is active.
+- Shows an Admin Preview Mode badge and a Back to Dashboard link.
+- Uses preview/local behavior for several personal flows such as reports and alerts.
+
+Limitations:
+
+- Preview mode is for visual/product inspection, not authorization testing.
+- Some personal pages are represented with preview/local data or no-op persistence rather than real citizen account data.
+- Real citizen account flows still need testing with an authenticated citizen user.
 
 ## Citizen Permissions
 
@@ -212,4 +235,3 @@ Public or unauthenticated access exists for:
 Needs verification:
 
 - Because static frontend serving and custom middleware both apply globally, static page behavior should be tested in a clean unauthenticated browser session.
-
