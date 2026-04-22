@@ -134,7 +134,7 @@ Responsibilities:
 - Verify incidents.
 - Close incidents.
 - Delete incidents.
-- Store status history.
+- Store status/type/description history snapshots.
 - Filter incidents.
 - Provide dashboard counts and timeline data.
 - Synchronize linked checkpoint status.
@@ -171,6 +171,8 @@ Checkpoint linkage behavior:
 Implementation notes:
 
 - Incidents use `isVerified` separately from `status`.
+- Exposed admin endpoints apply direct create/update/verify/close/delete actions.
+- History rows now preserve the incident state at a point in time, including status, type, and description where available.
 - Service-level moderation fields and approve/reject methods exist, but matching controller endpoints were not found.
 - Deletion is implemented as hard deletion.
 
@@ -198,7 +200,7 @@ Responsibilities:
 - Update checkpoint status.
 - Delete checkpoints.
 - List and filter checkpoints.
-- Provide status history.
+- Provide status transition history.
 - Provide dashboard counts.
 
 Checkpoint statuses:
@@ -215,6 +217,7 @@ Implementation notes:
 - Checkpoint creation checks for duplicate name and nearby duplicate coordinates.
 - Status history records are created when status changes.
 - If an active linked incident exists, direct status update may be blocked.
+- Exposed admin endpoints apply direct create/update/status/delete actions.
 - Service-level moderation workflow methods exist, but controller endpoints for approval/rejection were not found.
 - Deletion is implemented as hard deletion.
 
@@ -242,7 +245,9 @@ Responsibilities:
 
 - Citizen report submission.
 - Own report management.
-- Community report listing.
+- Location-grouped community report listing.
+- Community history for older same-location report updates.
+- Similar-report context for admin moderation.
 - Admin report listing and updates.
 - Voting.
 - Confirmation.
@@ -275,10 +280,14 @@ Implementation notes:
 
 - The service limits report creation to 3 reports per 5 minutes per user.
 - Duplicate reports are stored with a `duplicateOf` reference instead of being rejected.
+- Community feed results are grouped by nearby location and expose only the newest public report/update for each location.
+- Older public reports for the same location are returned by the community history endpoint.
+- Admin report listing can group by location and the Similar Reports endpoint returns same-location context for moderation decisions.
 - Confidence score is based on up/down votes.
+- Backend voting rejects votes submitted by the owner of the report.
 - Report moderation records are stored in `report_moderation_audit`.
 - Moderation does not currently create or promote an incident record.
-- Own-report voting/confirmation restriction appears incomplete in backend enforcement.
+- Own-report confirmation blocking was not found in backend enforcement.
 
 ## Alerts Module
 
@@ -315,6 +324,8 @@ Implementation notes:
 - Preferences are based on geographic area text and incident category.
 - Matching is exact/normalized text matching, not a geospatial radius implementation.
 - Alert records are generated from verified or resolved incidents.
+- Unread counts are user-specific and combine current matches with unread inbox records.
+- `PATCH /alerts/viewed` updates the user's last viewed timestamp and marks unread alert records as read for badge purposes.
 
 ## Map Module
 
@@ -429,6 +440,7 @@ Responsibilities:
 - Record audit actions.
 - List audit records for admins.
 - Provide actor filter data.
+- Include current workflow/snapshot context for incident, checkpoint, and report audit rows where the target still exists.
 
 Audit target types:
 
@@ -447,6 +459,12 @@ DELETED
 APPROVED
 REJECTED
 ```
+
+Implementation notes:
+
+- Incident and checkpoint direct admin actions record audit entries for create/update/delete behavior where implemented.
+- Report moderation approve/reject writes global audit-log entries; review/resolve are tracked in report moderation audit records.
+- The audit list supports filters by action, target type, actor, search text, and date range, and the frontend Review modal shows target snapshot/details when available.
 
 ## System Settings Module
 
@@ -473,4 +491,4 @@ Implementation notes:
 
 - The service lazily creates the settings row if missing.
 - The update DTO requires both platform name and primary language.
-
+- This primary language is platform/system state. Per-user citizen language preference is stored on the `User` entity and updated through profile APIs.
