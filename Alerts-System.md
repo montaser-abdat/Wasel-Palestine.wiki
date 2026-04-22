@@ -1,5 +1,3 @@
-# Alerts System
-
 The alerts system lets citizens subscribe to incident categories for geographic areas and receive generated alert records when matching incidents are verified or resolved.
 
 ## Backend Location
@@ -155,9 +153,9 @@ The `preferences/overview` endpoint builds an overview of subscriptions and matc
 - Checkpoints in relevant statuses.
 - Approved/public reports.
 
-## Unread Count and Viewed State
+## Unread Count, Badge, and Viewed State
 
-Unread count behavior uses user alert viewed state, including `lastAlertsViewedAt` on the user entity.
+Unread count behavior is user-specific and uses alert viewed state, including `lastAlertsViewedAt` on the user entity.
 
 Endpoint:
 
@@ -170,6 +168,16 @@ Mark viewed endpoint:
 ```text
 PATCH /api/v1/alerts/viewed
 ```
+
+Current behavior:
+
+- The backend count combines current matching alert items with unread inbox records and avoids double-counting incident records already represented by current matches.
+- The count is scoped to the authenticated user.
+- The citizen header displays the count as a small badge on the `Alerts` navigation item.
+- The implementation does not use a separate citizen bell icon.
+- The badge is hidden when the count is zero and displays `99+` for counts above 99.
+- Citizen preview mode returns an unread count of zero and hides real personal alert state.
+- Opening the citizen Alerts page calls the viewed endpoint, updates `lastAlertsViewedAt`, marks unread alert records as read, and refreshes the badge.
 
 ## Inbox
 
@@ -209,7 +217,7 @@ The service supports:
 - Reading inbox records.
 - Marking inbox records read.
 
-Citizen preview mode includes local behavior for some alert interactions.
+Citizen preview mode includes local behavior for some alert interactions. Preview-created preferences are local to the page/session behavior and are marked as preview-only; real inbox state and unread counts are not loaded.
 
 ## Known Limitations
 
@@ -217,4 +225,3 @@ Citizen preview mode includes local behavior for some alert interactions.
 - There is no real push notification provider visible in the code; notifications are stored in the database.
 - Dashboard code references `/subscriptions`, but backend alert endpoints are under `/alerts/preferences`.
 - Fallback behavior in `markAsRead` should be reviewed.
-
