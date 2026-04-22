@@ -1,5 +1,3 @@
-# API Overview
-
 The backend exposes a REST API under:
 
 ```text
@@ -90,13 +88,15 @@ Purpose:
 - Incident management.
 - Verification.
 - Closing.
-- Status history.
+- Status/type/description history snapshots.
 - Dashboard counts and timeline.
 
 Notes:
 
 - `verify-legacy` exists and appears to be a legacy/internal path.
 - Admin role is required for create/update/verify/close/delete paths.
+- The exposed workflow is direct admin action. Service-level approve/reject methods exist in code, but controller approve/reject endpoints were not found.
+- `GET /incidents/:id/history` returns historical status/type/description snapshots separately from the current incident summary.
 
 ## Checkpoints API
 
@@ -119,15 +119,22 @@ Purpose:
 - Checkpoint status updates.
 - Checkpoint history and counts.
 
+Notes:
+
+- The exposed workflow is direct admin action. Service-level approve/reject methods exist in code, but controller approve/reject endpoints were not found.
+- `GET /checkpoints/:id/history` returns status transitions over time; the checkpoint record itself remains the current summary.
+
 ## Reports API
 
 ```text
 POST   /api/v1/reports/create
 GET    /api/v1/reports/my
 GET    /api/v1/reports/community
+GET    /api/v1/reports/community/:id/history
 GET    /api/v1/reports/category-summary
 GET    /api/v1/reports
 GET    /api/v1/reports/:id
+GET    /api/v1/reports/:id/similar
 PATCH  /api/v1/reports/my/:id
 DELETE /api/v1/reports/my/:id
 PATCH  /api/v1/reports/:id
@@ -142,9 +149,17 @@ POST   /api/v1/reports/:id/confirm
 Purpose:
 
 - Citizen reports.
-- Community reports.
+- Location-grouped community reports.
+- Community history for older same-location updates.
 - Report interactions.
 - Admin moderation.
+
+Notes:
+
+- The community endpoint returns only the latest public report/update per nearby location group.
+- The community history endpoint returns older public reports for the same location thread.
+- The similar endpoint is admin moderation context for inspecting related reports at the same location.
+- Backend voting blocks the report owner from voting on their own report.
 
 ## Alerts API
 
@@ -165,7 +180,12 @@ Purpose:
 - Alert subscriptions.
 - Alert overview.
 - Inbox records.
-- Read/viewed status.
+- User-specific unread count and read/viewed badge state.
+
+Notes:
+
+- `GET /alerts/unread-count` combines current matches and unread inbox records for the authenticated user.
+- `PATCH /alerts/viewed` updates the user's viewed timestamp and marks current unread records read for the badge.
 
 ## Map API
 
@@ -242,4 +262,3 @@ Known frontend/backend mismatch:
 Needs verification:
 
 - Any API documented here should be validated against Swagger after starting the app because guards and middleware may affect access behavior.
-
