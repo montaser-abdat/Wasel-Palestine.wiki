@@ -1,5 +1,3 @@
-# Known Issues and Limitations
-
 This page lists issues, limitations, inconsistencies, and incomplete areas observed in the current repository. These are based on code inspection and should be verified during testing.
 
 ## Documentation
@@ -48,7 +46,7 @@ Service-level approval/rejection workflow methods exist for incidents/checkpoint
 
 Risk:
 
-- Moderation fields may be partially implemented or unused.
+- Moderation fields may be partially implemented or unused because the exposed admin UI currently uses direct create/update/verify/close/status/delete actions.
 
 ### Report Moderation Does Not Create Incidents
 
@@ -58,13 +56,13 @@ Needs verification:
 
 - Whether approved reports are expected to become incidents.
 
-### Own-Report Voting and Confirmation Enforcement
+### Own-Report Confirmation Enforcement
 
-The reports code exposes interaction metadata such as whether a user can interact, but backend enforcement against voting on or confirming one's own report appears incomplete.
+The reports code now blocks owner voting in backend service logic and reflects that in frontend metadata/UI. Backend enforcement against confirming one's own report was not found.
 
 Risk:
 
-- Users may be able to influence their own reports.
+- Users may still be able to influence their own reports through confirmation if product rules require owner confirmation to be blocked.
 
 ## Frontend and Backend Endpoint Mismatches
 
@@ -86,27 +84,7 @@ Risk:
 
 - Dashboard subscription counts may fail unless a compatibility endpoint exists elsewhere or frontend code is updated.
 
-## Configuration and Security Concerns
-
-### Frontend Attempts to Fetch `.env`
-
-`Frontend/Services/system-settings.service.js` attempts to fetch:
-
-```text
-/.env
-```
-
-Risk:
-
-- If a deployed static server exposes frontend environment files, secrets or configuration values may leak.
-
-### Hardcoded Weather Fallback Key
-
-The frontend system settings service contains a hardcoded weather fallback key.
-
-Risk:
-
-- API key exposure and accidental misuse.
+## Configuration and Runtime Concerns
 
 ### Runtime API Base URL Override
 
@@ -116,6 +94,10 @@ Risk:
 
 - Stale localStorage values can point users to the wrong API.
 - Environment behavior can become hard to debug.
+
+Current note:
+
+- The inspected `system-settings.service.js` no longer fetches a frontend `/.env` file and does not persist secret-like settings to localStorage. Runtime override behavior still needs operational care.
 
 ## Auth and Session Concerns
 
@@ -218,10 +200,14 @@ The repository contains unit specs for some services/controllers and performance
 - Public route access.
 - Static frontend access without token.
 - Admin-only endpoint enforcement.
-- Citizen report interaction restrictions.
+- Citizen report interaction restrictions, especially own-report confirmation.
+- Location-grouped community feed and report history behavior.
+- Admin Similar Reports moderation context.
 - Incident-checkpoint synchronization.
+- Incident and checkpoint history displays.
 - Alert generation for verified/resolved incidents.
+- Alerts nav badge viewed/read reset behavior.
+- Admin citizen preview limitations.
 - Route provider fallback.
 - Weather provider fallback.
 - Dashboard endpoint compatibility.
-
