@@ -1,5 +1,3 @@
-# Route Planner
-
 The route planner estimates a route between two coordinate points and can attempt to avoid checkpoints and incidents.
 
 ## Backend Location
@@ -190,6 +188,10 @@ Backend/src/modules/route/entities/route.entity.ts
 
 However, the inspected route service does not persist route estimates. The route planner currently behaves as a calculation service, not a route history service.
 
+Citizen preview note:
+
+- Preview mode may reference personal route concepts in UI/navigation, but no saved-route backend API was found during inspection.
+
 ## Known Limitations
 
 - Route estimates are not stored.
@@ -197,4 +199,3 @@ However, the inspected route service does not persist route estimates. The route
 - Avoidance route quality depends on provider support for avoid polygons and alternatives.
 - Checkpoint avoidance inclusion rules should be reviewed against expected product behavior.
 - No dedicated route history or saved-route API was found.
-
