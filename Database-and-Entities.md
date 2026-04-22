@@ -1,5 +1,3 @@
-# Database and Entities
-
 The backend uses TypeORM with MySQL. Entity classes are located inside feature modules under `Backend/src/modules`.
 
 ## TypeORM Configuration
@@ -69,6 +67,11 @@ English
 Arabic
 ```
 
+Behavior notes:
+
+- `language` stores the per-user citizen/profile language preference.
+- `lastAlertsViewedAt` supports the user-specific Alerts unread badge and viewed state.
+
 ## Checkpoint Entity
 
 File:
@@ -117,6 +120,7 @@ Relations:
 
 - One checkpoint has many checkpoint status history rows.
 - One checkpoint can have many incident rows.
+- Current checkpoint summary fields live on the checkpoint row; older status states are represented by status history rows.
 
 ## Checkpoint Status History Entity
 
@@ -233,6 +237,12 @@ Important fields:
 - `incidentId`
 - `oldStatus`
 - `newStatus`
+- `statusAtTime`
+- `oldType`
+- `newType`
+- `typeAtTime`
+- `oldDescription`
+- `newDescription`
 - `changedByUserId`
 - `changedAt`
 
@@ -240,6 +250,12 @@ Relations:
 
 - Many status history rows belong to one incident.
 - Status history can reference the user who changed status.
+
+History semantics:
+
+- The current incident row is the current summary.
+- History rows preserve the status/type/description state or transition at a point in time.
+- Older rows may have nullable snapshot fields depending on when they were created and which fields changed.
 
 ## Report Entity
 
@@ -300,6 +316,12 @@ Relations:
 - A report can have confirmations.
 - A report may reference another report as `duplicateOf`.
 
+Feed semantics:
+
+- Community feed grouping is computed from report coordinates and timestamps.
+- Only the newest public report/update per nearby location appears in the feed.
+- Older same-location report rows remain in the table and are returned by the history endpoint.
+
 ## Report Vote Entity
 
 File:
@@ -332,6 +354,10 @@ DOWN
 Constraint:
 
 - The entity defines a unique combination of `userId` and `reportId`.
+
+Behavior note:
+
+- Backend vote service rejects owner votes in addition to the unique vote constraint.
 
 ## Report Confirmation Entity
 
@@ -559,6 +585,5 @@ Important note:
 - No migrations were found.
 - TypeORM synchronization appears to be used for schema creation/update.
 - Hard deletes are used for incidents and checkpoints.
-- Some moderation workflow fields exist on incidents/checkpoints, but not all related workflows are exposed through controllers.
+- Some moderation workflow fields and service methods exist on incidents/checkpoints, but the exposed admin controllers use direct actions rather than approve/reject routes.
 - Some tables use explicit names while the report entity relies on TypeORM default naming.
-
