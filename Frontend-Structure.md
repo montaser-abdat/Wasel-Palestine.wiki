@@ -1,20 +1,18 @@
-# Frontend Structure
-
 The frontend is a static HTML/CSS/JavaScript application under `Frontend`. There is no separate frontend package manifest or build tool in the inspected repository. The NestJS backend serves these files through `ServeStaticModule`.
 
 ## Top-Level Frontend Folders
 
 ```text
 Frontend/
-├── Services/
-├── core/
-├── features/
-│   ├── admin/
-│   ├── citizen/
-│   └── public/
-└── views/
-    ├── admin/
-    └── citizen/
+|-- Services/
+|-- core/
+|-- features/
+|   |-- admin/
+|   |-- citizen/
+|   `-- public/
+`-- views/
+    |-- admin/
+    `-- citizen/
 ```
 
 ## Core Runtime
@@ -61,7 +59,14 @@ The value may be overridden by runtime settings stored in localStorage.
 
 ### Citizen Preview
 
-`Frontend/core/auth/citizen-preview.js` supports a preview mode for admin users viewing selected citizen-facing pages. In preview mode, personal pages such as saved routes or account-specific data may be disabled or replaced with a preview message.
+`Frontend/core/auth/citizen-preview.js` supports admin preview mode for the citizen UI. The admin sidebar opens the citizen shell with `?adminPreview=1`, stores a session-scoped preview flag, and adds an Admin Preview Mode badge plus a Back to Dashboard link.
+
+Preview behavior:
+
+- The citizen auth guard allows the preview shell without a real citizen session.
+- `api-client.js` suppresses the stored bearer token while preview mode is active.
+- Several citizen services use preview/local data or return no-op persistence responses.
+- The preview is for viewing public citizen-facing behavior; it is not a real personal citizen session.
 
 ## Services
 
@@ -97,7 +102,7 @@ Important services include:
 
 ### API Client
 
-`api-client.js` uses `window.AppConfig.API_BASE_URL` and adds the bearer token from localStorage unless auth is disabled for the request.
+`api-client.js` uses `window.AppConfig.API_BASE_URL` and adds the bearer token from localStorage unless auth is disabled for the request or admin citizen preview mode is active.
 
 ### Session Service
 
@@ -195,7 +200,7 @@ Location:
 Frontend/features/admin/incidents
 ```
 
-Supports listing, filtering, creation, editing, deletion, and history modal behavior.
+Supports listing, filtering, creation, editing, deletion, direct verify/close behavior, and history modal behavior. The history modal distinguishes the current incident summary from historical status/type/description snapshots and transitions.
 
 #### Checkpoint Management
 
@@ -205,7 +210,7 @@ Location:
 Frontend/features/admin/checkpoint-management
 ```
 
-Supports checkpoint listing, filtering, create/edit/delete flows, and checkpoint history.
+Supports checkpoint listing, filtering, create/edit/delete flows, direct status updates, and checkpoint history. The checkpoint history modal shows status transitions over time separately from the current checkpoint summary.
 
 #### Moderation Queue
 
@@ -215,7 +220,7 @@ Location:
 Frontend/features/admin/moderation-queue
 ```
 
-Consumes report moderation APIs such as review, approve, reject, and resolve.
+Consumes report moderation APIs such as review, approve, reject, and resolve. The queue requests location-grouped report data and exposes Similar Reports flags/counts plus a modal for inspecting related reports submitted for the same location.
 
 #### User Management
 
@@ -235,7 +240,7 @@ Location:
 Frontend/features/admin/audit-log
 ```
 
-Consumes `/audit-log` and `/audit-log/actors`.
+Consumes `/audit-log` and `/audit-log/actors`. The page supports filters, CSV export, and a Review modal that shows target snapshot/details for incident, checkpoint, and report audit entries when the backend returns them.
 
 #### System Settings
 
@@ -247,9 +252,11 @@ Frontend/features/admin/system-settings
 
 Provides UI for platform name, language, API base URL, and external configuration display.
 
-Important concern:
+Current behavior:
 
-- `Frontend/Services/system-settings.service.js` attempts to fetch `/.env` and contains a hardcoded weather fallback key. This should be reviewed before production.
+- Backend-persisted general settings cover platform name and primary language.
+- Runtime API base URL and external service display/settings are held in frontend localStorage or in memory, depending on sensitivity.
+- Secret-like fields are not persisted to localStorage by the current service.
 
 ## Citizen Area
 
@@ -316,7 +323,7 @@ Location:
 Frontend/features/citizen/my-reports
 ```
 
-Supports report submission, report list state, community feed, voting, confirmation, and local preview behavior.
+Supports report submission, report list state, a location-grouped community feed, history modal for older same-location updates, voting, confirmation, and local preview behavior. Owner vote blocking is reflected in disabled vote controls with explanatory tooltip text.
 
 #### Alerts
 
@@ -326,7 +333,7 @@ Location:
 Frontend/features/citizen/alerts
 ```
 
-Supports adding and deleting alert subscriptions, viewing alert information, and interacting with alert service APIs.
+Supports adding and deleting alert subscriptions, viewing alert information, and interacting with alert service APIs. The citizen header shows a user-specific unread badge on the Alerts nav item; opening the Alerts page marks current matches and unread inbox records as viewed/read and refreshes the badge. There is no separate citizen bell icon in the current implementation.
 
 #### Profile
 
@@ -360,5 +367,5 @@ Observed behavior:
 - The frontend does not appear to use a bundler.
 - Token storage has both current `token` usage and legacy `jwtToken` helper code.
 - Some services contain preview/local fallback behavior for citizen preview mode.
+- Runtime API base URL overrides are stored in localStorage and can become stale until cleared.
 - Some API references should be reconciled with backend endpoints before release.
-
