@@ -131,6 +131,8 @@ Citizen routes include:
 
 Citizens interact with protected APIs through the stored JWT token.
 
+The citizen header also owns the Alerts unread badge. It polls the user-specific unread count, hides the badge in admin preview mode, and refreshes when alert state changes.
+
 ### Admin Area
 
 The admin shell is:
@@ -158,6 +160,8 @@ Admin routes include:
 - `admin-apimonitor`
 
 Admin APIs are protected by JWT guards and role guards.
+
+The admin sidebar includes a Citizen View link. It opens the citizen shell with an `adminPreview` query flag in a new tab, which activates preview mode rather than a normal personal citizen session.
 
 ## Frontend to Backend Interaction
 
@@ -211,6 +215,38 @@ Alert notification service
 AlertMessage + AlertRecord rows
 ```
 
+## Report Feed Grouping Flow
+
+The community report feed is grouped at query time:
+
+```text
+Citizen Community tab
+  |
+  v
+GET /api/v1/reports/community
+  |
+  v
+ReportsService location grouping
+  |
+  | latest public report per nearby location
+  v
+Feed response
+```
+
+Older public reports for the same location remain individual report rows and are returned through:
+
+```text
+GET /api/v1/reports/community/:id/history
+```
+
+The admin moderation queue uses related logic with `groupByLocation=true` and can load same-location context through `/reports/:id/similar`.
+
+## Audit and Workflow Shape
+
+Incidents and checkpoints currently use direct admin actions in exposed controllers. Creates, updates, status changes, verifies/closes, and deletes are applied directly by admin endpoints and recorded in audit/history where implemented.
+
+Report moderation is different: report approve/reject/review/resolve endpoints remain exposed and update report moderation state. Approve/reject actions also write global audit-log entries.
+
 ## Important Architectural Notes
 
 - The project is not split into separate backend and frontend package manifests. The root `package.json` drives the Nest application.
@@ -219,4 +255,5 @@ AlertMessage + AlertRecord rows
 - The backend has both a custom auth middleware and Nest guards. This overlap should be tested carefully.
 - The route planner uses external providers and fallback logic but does not currently persist route estimates.
 - The reports moderation module stores moderation state but does not currently promote approved reports into incidents.
-
+- Incident history preserves status/type/description snapshots, while checkpoint history is status-transition based.
+- The alerts unread badge is user-specific and reset by opening the Alerts page.
