@@ -1,5 +1,3 @@
-# Setup and Run
-
 This page explains how to install and run the current project based on the root package scripts and configuration files.
 
 ## Prerequisites
@@ -51,6 +49,10 @@ WEATHER_FALLBACK_COORDS=
 OpenRoute_API_KEY=
 LOCATIONAL_API_KEY=
 ```
+
+Inspection note:
+
+- `Frontend/.env` exists, but the current frontend system-settings service does not fetch `/.env` at runtime. Treat these values as local configuration notes unless a deployment process explicitly consumes them.
 
 Additional route provider environment names are supported in route provider code:
 
@@ -156,6 +158,8 @@ This is configured in:
 Frontend/core/config/constants.js
 ```
 
+Admin system settings can apply a runtime API base URL override in frontend localStorage. Clear the relevant browser storage if the frontend appears to call the wrong backend after changing environments.
+
 ## Swagger
 
 Swagger is configured in `Backend/src/main.ts`.
@@ -235,4 +239,3 @@ Check:
 - Stored frontend token key.
 - User role.
 - Guard and middleware behavior.
-
