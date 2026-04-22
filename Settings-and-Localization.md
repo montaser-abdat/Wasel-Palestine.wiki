@@ -1,5 +1,3 @@
-# Settings and Localization
-
 This page documents platform settings and language behavior in the current codebase.
 
 ## Backend System Settings
@@ -84,6 +82,13 @@ Runtime settings can affect:
 - Admin header translation behavior.
 - Local persisted settings.
 
+Current persistence split:
+
+- `platformName` and `primaryLanguage` are persisted by the backend system-settings API.
+- Runtime API base URL and non-secret operational settings are applied by the frontend and can be persisted in localStorage.
+- Secret-like external service values are kept in memory by the current frontend service and are not persisted to localStorage.
+- The current frontend service uses built-in/default environment display values rather than fetching a frontend `/.env` file.
+
 ## User Language Preference
 
 User language is stored on the `User` entity through the `language` field.
@@ -102,6 +107,12 @@ The session service also persists language in localStorage under:
 ```text
 wasel.user.language
 ```
+
+Per-user behavior:
+
+- The citizen profile form saves language through `PATCH /api/v1/auth/profile`.
+- After saving, the frontend reloads the profile, updates the stored session user, updates `wasel.user.language`, and reapplies citizen translations.
+- This is user-specific profile state, not the same setting as the platform-wide system primary language.
 
 ## Citizen Localization
 
@@ -138,18 +149,16 @@ Behavior:
 - Applies admin runtime settings.
 - Contains translation mappings for admin UI labels.
 - Watches route/page content and applies translated labels.
+- Uses the system primary language/runtime admin settings path rather than the citizen user's profile language.
 
-## Configuration Concern
+## Global vs Per-User Language
 
-`Frontend/Services/system-settings.service.js` attempts to fetch:
+The codebase currently has two separate language concepts:
 
-```text
-/.env
-```
+- System primary language: stored in `system_settings.primaryLanguage`, edited by admins, and applied to admin/runtime platform text.
+- User language: stored in `user.language`, edited from the citizen profile, and applied to citizen pages through session/localStorage.
 
-It also contains a hardcoded weather fallback key.
-
-This should be reviewed before production because frontend-accessible environment files or hardcoded API keys can expose secrets. Even if the current static root limits which `.env` is returned, the pattern is risky.
+Do not assume a profile language save changes the global platform language, or that changing the admin system primary language updates every citizen user's saved language.
 
 ## Current Limitations
 
@@ -158,4 +167,3 @@ This should be reviewed before production because frontend-accessible environmen
 - Admin and citizen translation systems are separate.
 - System settings store a primary language but not a full locale configuration.
 - Runtime API base URL override is stored in localStorage, which may make environments harder to reason about if stale values remain.
-
